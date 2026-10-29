@@ -273,6 +273,9 @@ export class StreamlikeClient {
     // comme une absence.
     if (Object.keys(encodeSource).length) payload.source = { encode: encodeSource };
 
+    const lang = input.language || (encodeSource.speech_to_text as { language?: string } | undefined)?.language;
+    if (lang) payload.language = lang;
+
     return apiFetch(`${this.baseUrl}/medias`, {
       method: 'POST',
       headers: { ...this.authHeaders(), 'Content-Type': 'application/json' },
@@ -320,6 +323,16 @@ export class StreamlikeClient {
     const playlists = [...new Set((input.playlistIds || []).filter(p => p != null && p !== '').map(String))];
     if (playlists.length) resource.playlists = playlists.map((id, index) => ({ id, position: index + 1 }));
 
+    // Réglages d'encodage. Ils étaient en dur ici : toute borne installée
+    // produisait des sous-titres français, quelle que soit la langue parlée.
+    const encode = resolveEncode(
+      this.config.encode,
+      input.callbacks?.length ? { callbacks: input.callbacks } : undefined,
+      input.encode,
+    );
+    const mediaLang = input.language || (encode.speechToText ? encode.speechToTextLanguage : undefined);
+    if (mediaLang) resource.language = mediaLang;
+
     const body = new FormData();
     body.append('resource', JSON.stringify(resource)); // chaîne, surtout pas un Blob
     const blob = input.file instanceof Blob
@@ -330,13 +343,6 @@ export class StreamlikeClient {
       : new Blob([input.file as unknown as BlobPart], { type: input.contentType || 'video/mp4' });
     body.append('source[encode][media_file]', blob, input.filename);
 
-    // Réglages d'encodage. Ils étaient en dur ici : toute borne installée
-    // produisait des sous-titres français, quelle que soit la langue parlée.
-    const encode = resolveEncode(
-      this.config.encode,
-      input.callbacks?.length ? { callbacks: input.callbacks } : undefined,
-      input.encode,
-    );
     // Passthru : la source est déjà dans un format lisible tel quel, inutile
     // de la ré-encoder — accélère la disponibilité de la vidéo après upload.
     if (encode.encodingPassthru) body.append('source[encode][encoding_passthru]', '1');

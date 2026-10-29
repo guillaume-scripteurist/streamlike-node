@@ -288,3 +288,49 @@ test('sans Retry-After, on ne devine pas de délai', async () => {
   assert.equal(err.isRateLimited, true);
   assert.equal(err.retryAfterSeconds, undefined);
 });
+
+test('createMedia : language est transmis au niveau racine du payload', async () => {
+  const original = globalThis.fetch;
+  let payload = null;
+  globalThis.fetch = async (url, options) => {
+    payload = JSON.parse(options.body);
+    return new Response('{}', { status: 201, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const client = new StreamlikeClient({ apiToken: 'jeton-de-test' });
+    await client.createMedia({
+      name: 'n',
+      permalink: 'p',
+      sourceUrl: 'https://exemple/v.mp4',
+      encode: { speechToText: true, speechToTextLanguage: 'fr' },
+    });
+  } finally {
+    globalThis.fetch = original;
+  }
+  assert.equal(payload.language, 'fr');
+});
+
+test('uploadMedia : language est transmis dans resource', async () => {
+  const original = globalThis.fetch;
+  let resource = null;
+  globalThis.fetch = async (url, options) => {
+    const resString = options.body.get('resource');
+    resource = JSON.parse(resString);
+    return new Response('{}', { status: 201, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const client = new StreamlikeClient({
+      apiToken: 'jeton-de-test',
+      encode: { speechToText: true, speechToTextLanguage: 'fr' },
+    });
+    await client.uploadMedia({
+      file: new Uint8Array([1, 2, 3]),
+      filename: 'v.mp4',
+      name: 'n',
+      permalink: 'p',
+    });
+  } finally {
+    globalThis.fetch = original;
+  }
+  assert.equal(resource.language, 'fr');
+});
