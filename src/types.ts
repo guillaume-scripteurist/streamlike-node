@@ -177,6 +177,8 @@ export interface CreateMediaInput {
   encode?: EncodeOptions;
   /** Raccourci vers `encode.callbacks` : URLs notifiées en fin d'encodage. */
   callbacks?: string[];
+  /** Langue du média (ex. `fr`). Prise par défaut sur la langue de transcription. */
+  language?: string;
   /** Champ personnalisé PSEUDO Streamlike */
   pseudo?: string;
   /** Champ personnalisé ALIAS Streamlike */
@@ -202,6 +204,8 @@ export interface UploadMediaInput {
   encode?: EncodeOptions;
   /** Raccourci vers `encode.callbacks` : URLs notifiées en fin d'encodage. */
   callbacks?: string[];
+  /** Langue du média (ex. `fr`). Prise par défaut sur la langue de transcription. */
+  language?: string;
   /** Champ personnalisé PSEUDO Streamlike */
   pseudo?: string;
   /** Champ personnalisé ALIAS Streamlike */

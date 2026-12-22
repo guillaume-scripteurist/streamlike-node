@@ -273,6 +273,9 @@ export class StreamlikeClient {
     // comme une absence.
     if (Object.keys(encodeSource).length) payload.source = { encode: encodeSource };
 
+    const lang = input.language || (encodeSource.speech_to_text as { language?: string } | undefined)?.language;
+    if (lang) payload.language = lang;
+
     return apiFetch(`${this.baseUrl}/medias`, {
       method: 'POST',
       headers: { ...this.authHeaders(), 'Content-Type': 'application/json' },
@@ -320,6 +323,16 @@ export class StreamlikeClient {
     const playlists = [...new Set((input.playlistIds || []).filter(p => p != null && p !== '').map(String))];
     if (playlists.length) resource.playlists = playlists.map((id, index) => ({ id, position: index + 1 }));
 
+    // Réglages d'encodage. Ils étaient en dur ici : toute borne installée
+    // produisait des sous-titres français, quelle que soit la langue parlée.
+    const encode = resolveEncode(
+      this.config.encode,
+      input.callbacks?.length ? { callbacks: input.callbacks } : undefined,
+      input.encode,
+    );
+    const mediaLang = input.language || (encode.speechToText ? encode.speechToTextLanguage : undefined);
+    if (mediaLang) resource.language = mediaLang;
+
     const body = new FormData();
     body.append('resource', JSON.stringify(resource)); // chaîne, surtout pas un Blob
     const blob = input.file instanceof Blob
@@ -330,13 +343,6 @@ export class StreamlikeClient {
       : new Blob([input.file as unknown as BlobPart], { type: input.contentType || 'video/mp4' });
     body.append('source[encode][media_file]', blob, input.filename);
 
-    // Réglages d'encodage. Ils étaient en dur ici : toute borne installée
-    // produisait des sous-titres français, quelle que soit la langue parlée.
-    const encode = resolveEncode(
-      this.config.encode,
-      input.callbacks?.length ? { callbacks: input.callbacks } : undefined,
-      input.encode,
-    );
     // Passthru : la source est déjà dans un format lisible tel quel, inutile
     // de la ré-encoder — accélère la disponibilité de la vidéo après upload.
     if (encode.encodingPassthru) body.append('source[encode][encoding_passthru]', '1');
@@ -488,11 +494,17 @@ export class StreamlikeClient {
    * playlist n'existait pas encore, ou reclassé depuis la console.
    */
   async setMediaPlaylist(mediaId: string, playlistId: string, remove = false): Promise<void> {
-    const params = new URLSearchParams({ playlist_id: String(playlistId) });
-    if (remove) params.set('remove', 'true');
+    // L'OpenAPI déclare ces deux champs « in: query », mais l'API les y refuse
+    // (400 `INVALID_FORM` / `UNKNOWN_FIELDS`) : ils vont dans le corps.
+    const payload: Record<string, unknown> = { playlist_id: String(playlistId) };
+    if (remove) payload.remove = true;
     await apiFetch(
-      `${this.baseUrl}/medias/${encodeURIComponent(mediaId)}/actions/organization/playlist?${params.toString()}`,
-      { method: 'POST', headers: this.authHeaders() },
+      `${this.baseUrl}/medias/${encodeURIComponent(mediaId)}/actions/organization/playlist`,
+      {
+        method: 'POST',
+        headers: { ...this.authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
       'streamlike/setMediaPlaylist',
     );
   }
