@@ -494,11 +494,17 @@ export class StreamlikeClient {
    * playlist n'existait pas encore, ou reclassé depuis la console.
    */
   async setMediaPlaylist(mediaId: string, playlistId: string, remove = false): Promise<void> {
-    const params = new URLSearchParams({ playlist_id: String(playlistId) });
-    if (remove) params.set('remove', 'true');
+    // L'OpenAPI déclare ces deux champs « in: query », mais l'API les y refuse
+    // (400 `INVALID_FORM` / `UNKNOWN_FIELDS`) : ils vont dans le corps.
+    const payload: Record<string, unknown> = { playlist_id: String(playlistId) };
+    if (remove) payload.remove = true;
     await apiFetch(
-      `${this.baseUrl}/medias/${encodeURIComponent(mediaId)}/actions/organization/playlist?${params.toString()}`,
-      { method: 'POST', headers: this.authHeaders() },
+      `${this.baseUrl}/medias/${encodeURIComponent(mediaId)}/actions/organization/playlist`,
+      {
+        method: 'POST',
+        headers: { ...this.authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
       'streamlike/setMediaPlaylist',
     );
   }

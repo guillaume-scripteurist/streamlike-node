@@ -161,6 +161,7 @@ de ce package : chacun échoue **en silence** ou avec un message trompeur.
 | Piège | Ce qui marche |
 | --- | --- |
 | `createMedia` documenté « in: query » | Corps **JSON**. En query : `INVALID_FORM` / `UNKNOWN_FIELDS`. |
+| `playlist_id` et `remove` documentés « in: query » sur `…/actions/organization/playlist` | Corps **JSON** : `{"playlist_id":"…","remove":true}`. En query : `INVALID_FORM` / `UNKNOWN_FIELDS`. Ajouter ou retirer deux fois est sans effet. |
 | Champ fichier `source[media_file]` | `source[encode][media_file]`. L'autre vaut `UNKNOWN_FIELDS`. |
 | `resource` appendé en `Blob` | Appendre en **chaîne** : un Blob ajoute un `filename` et l'API prend le champ pour un fichier. |
 | Playlists d'une vue en tableau d'ids | `[{id, position}]`. Sans `position` : `MANDATORY_PLAYLIST_POSITION`. |
